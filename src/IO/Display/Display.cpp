@@ -18,7 +18,7 @@ bool Display::begin() {
 
   _display.firstPage();
   do {
-    _display.setFont(u8g2_font_6x10_tr);
+    _display.setFont(U8G_FONT_SIZES[1]);
     _display.drawStr(0, 12, "SH1107 OK");
   } while (_display.nextPage());
 

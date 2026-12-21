@@ -36,20 +36,6 @@
       "problemMatcher": []
     },
     {
-      "label": "Arduino: Upload",
-      "type": "shell",
-      "command": "arduino-cli",
-      "args": [
-        "upload",
-        "-p",
-        "${input:arduinoPort}",
-        "--fqbn",
-        "${input:arduinoFqbn}",
-        "${workspaceFolder}"
-      ],
-      "problemMatcher": []
-    },
-    {
       "label": "Arduino: Monitor",
       "type": "shell",
       "command": "arduino-cli",
@@ -66,8 +52,7 @@
       "label": "Arduino: Compile + Upload + Monitor",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "Arduino: Compile",
-        "Arduino: Upload",
+        "Arduino: Auto Compile + Upload",
         "Arduino: Monitor"
       ],
       "problemMatcher": []
@@ -81,7 +66,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "${workspaceFolder}\\.vscode\\arduino-auto-upload.ps1",
+        "${workspaceFolder}\\scripts\\arduino-auto-upload.ps1",
         "${workspaceFolder}"
       ],
       "problemMatcher": []
@@ -90,16 +75,9 @@
   "inputs": [
     {
       "id": "arduinoPort",
-      "type": "pickString",
-      "description": "Select COM port",
-      "options": [
-        "COM5",
-        "COM18",
-        "COM20",
-        "COM21",
-        "COM19"
-      ],
-      "default": "COM21"
+      "type": "promptString",
+      "description": "Enter the connected Arduino COM port",
+      "default": "COM11"
     },
     {
       "id": "arduinoBaud",
@@ -120,6 +98,12 @@
         "arduino:avr:leonardo"
       ],
       "default": "arduino:avr:micro"
+    },
+    {
+      "id": "libName",
+      "type": "promptString",
+      "description": "Arduino library to install",
+      "default": "U8g2"
     }
   ]
 }

@@ -8,6 +8,7 @@
 arduino-cli config init
 arduino-cli core update-index
 arduino-cli core install arduino:avr
+arduino-cli lib install U8g2
 ```
 
 - to compile sketch
@@ -19,13 +20,16 @@ arduino-cli compile --fqbn arduino:avr:micro .
 - upload
 
 ```bash
-arduino-cli upload -p COM18 --fqbn arduino:avr:micro .
+arduino-cli board list
+arduino-cli upload -p COM11 --fqbn arduino:avr:micro .
 ```
+
+Replace `COM11` with the port shown for the connected board.
 
 - serial monitor
 
 ```bash
-arduino-cli monitor -p COM18 -c baudrate=9600
+arduino-cli monitor -p COM11 -c baudrate=9600
 ```
 
 - added task to run all of this more easily (see ./.vscode/tasks.json)

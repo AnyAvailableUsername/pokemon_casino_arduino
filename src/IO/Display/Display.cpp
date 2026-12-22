@@ -1,5 +1,7 @@
 #include "./Display.h"
 
+#include <stdio.h>
+
 const char* const Display::U8G_FONT_SIZES[4] = {
   u8g2_font_5x7_tr,
   u8g2_font_6x10_tr,
@@ -121,15 +123,26 @@ void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
   const int middleCenterY = firstCenterY + symbol.height;
   const int lastCenterY = middleCenterY + symbol.height;
 
-  _display.drawLine(
-    firstCenterX, firstCenterY, lastCenterX, lastCenterY
-  );
+  _display.setDrawColor(1);
+  if (wheelBox.bet() >= 2) {
+    _display.drawLine(
+      firstCenterX, firstCenterY, lastCenterX, firstCenterY
+    );
+    _display.drawLine(
+      firstCenterX, lastCenterY, lastCenterX, lastCenterY
+    );
+  }
   _display.drawLine(
     firstCenterX, middleCenterY, lastCenterX, middleCenterY
   );
-  _display.drawLine(
-    firstCenterX, lastCenterY, lastCenterX, firstCenterY
-  );
+  if (wheelBox.bet() >= 3) {
+    _display.drawLine(
+      firstCenterX, firstCenterY, lastCenterX, lastCenterY
+    );
+    _display.drawLine(
+      firstCenterX, lastCenterY, lastCenterX, firstCenterY
+    );
+  }
 
   _display.setDrawColor(0);
   for (int i = 0; i < WheelBox::WheelCount; ++i) {
@@ -144,4 +157,39 @@ void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
   for (int i = 0; i < WheelBox::WheelCount; ++i) {
     draw(wheelBox.wheelAt(i), atX + i * wheelStepX, atY);
   }
+}
+
+void Display::drawCreditAndPayout(unsigned long credit, int payout) {
+  char creditText[5];
+  char payoutText[5];
+
+  snprintf(creditText, sizeof(creditText), "%04lu", credit);
+  snprintf(payoutText, sizeof(payoutText), "%04d", payout);
+
+  const int leftCenterX = SCREEN_WIDTH / 4;
+  const int rightCenterX = leftCenterX * 3;
+
+  _display.setFont(U8G_FONT_SIZES[1]);
+  print(
+    "CREDIT", 1,
+    leftCenterX - _display.getStrWidth("CREDIT") / 2,
+    10
+  );
+  print(
+    "PAYOUT", 1,
+    rightCenterX - _display.getStrWidth("PAYOUT") / 2,
+    10
+  );
+
+  _display.setFont(U8G_FONT_SIZES[3]);
+  print(
+    creditText, 3,
+    leftCenterX - _display.getStrWidth(creditText) / 2,
+    26
+  );
+  print(
+    payoutText, 3,
+    rightCenterX - _display.getStrWidth(payoutText) / 2,
+    26
+  );
 }

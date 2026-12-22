@@ -9,6 +9,7 @@ private:
     bool lastPressState;
     bool pressState;
     unsigned long lastDebounceTime;
+    int lastVerticalDirection;
 
     float normalize(int readValue);
 public:
@@ -18,6 +19,7 @@ public:
     void begin();
     float readX();
     float readY();
+    int verticalMove();
     bool isButtonPressed();
     bool wasClicked();
     void print();

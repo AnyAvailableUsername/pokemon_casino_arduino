@@ -6,6 +6,9 @@
 #include "src/IO/Speaker/Speaker.h"
 #include "src/Logic/Timer/Timer.h"
 #include "src/Logic/SlotMachine/WheelBox/WheelBox.h"
+#include "src/Logic/SlotMachine/SlotMachineGame.h"
+#include "src/Constants/GameSettings.h"
+#include "src/Constants/Melodies.h"
 
 Display display;
 Bootloader bootloader;
@@ -13,6 +16,7 @@ Joystick joystick(A0, A1, 6);
 Speaker speaker(4);
 Timer timer = Timer();
 WheelBox wheelBox;
+SlotMachineGame game(wheelBox, StartingCoinBalance);
 int fps = 60;
 
 void setup() {
@@ -27,24 +31,31 @@ void setup() {
 
     // display.say("Booting...", true);
     joystick.begin();
-    wheelBox.start();
+    speaker.begin();
+    randomSeed(analogRead(A2) + micros());
+    game.begin();
     timer.update();
     Serial.println("Setup done");
 }
 
 void update(unsigned long passedTimeMs) {
-    if (joystick.wasClicked()) {
-        wheelBox.stopNextWheel();
+    const int betDirection = joystick.verticalMove();
+    if (betDirection != 0) {
+        game.adjustBet(betDirection);
     }
-    wheelBox.spin(passedTimeMs);
-    // speaker.play(melody, passedTimeMs);
+
+    if (joystick.wasClicked()) {
+        game.pressButton();
+    }
+    game.update(passedTimeMs);
+    speaker.play(&melody, passedTimeMs);
 }
 
 void render() {
-    joystick.print();
     display.firstPage();
     do {
-        display.draw(wheelBox, 4, 0);
+        display.drawCreditAndPayout(game.coins(), game.payout());
+        display.draw(wheelBox, 4, 28);
     } while(display.nextPage());
 }
 

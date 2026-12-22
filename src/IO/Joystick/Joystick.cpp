@@ -7,7 +7,8 @@ Joystick::Joystick(int vrxPin, int vryPin, int swPin)
       SWPin(swPin),
       lastPressState(false),
       pressState(false),
-      lastDebounceTime(0) {}
+      lastDebounceTime(0),
+      lastVerticalDirection(0) {}
 
 // Initialize joystick
 void Joystick::begin() {
@@ -17,6 +18,7 @@ void Joystick::begin() {
     lastPressState = isButtonPressed();
     pressState = lastPressState;
     lastDebounceTime = millis();
+    lastVerticalDirection = 0;
 }
 
 float Joystick::normalize(int readValue) {
@@ -37,13 +39,36 @@ float Joystick::readY() {
     return normalize(analogRead(VRyPin));
 }
 
+int Joystick::verticalMove() {
+    const float verticalValue = readY();
+    int direction = 0;
+
+    if (verticalValue > 0.65f) {
+        direction = 1;
+    } else if (verticalValue < -0.65f) {
+        direction = -1;
+    }
+
+    if (direction == 0) {
+        lastVerticalDirection = 0;
+        return 0;
+    }
+
+    if (direction == lastVerticalDirection) {
+        return 0;
+    }
+
+    lastVerticalDirection = direction;
+    return direction;
+}
+
 // Read joystick button state
 bool Joystick::isButtonPressed() {
     return digitalRead(SWPin) == LOW; // Button pressed is LOW
 }
 
 bool Joystick::wasClicked() {
-    const unsigned long debounceDelayMs = 50;
+    const unsigned long debounceDelayMs = 10;
     const bool currentPressState = isButtonPressed();
     const unsigned long currentTimeMs = millis();
 

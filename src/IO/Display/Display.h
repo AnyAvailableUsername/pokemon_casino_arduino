@@ -26,6 +26,7 @@ public:
   void draw(const Symbol& symbol, int atX, int atY);
   void draw(const Wheel& wheel, int atX, int atY);
   void draw(const WheelBox& wheelBox, int atX, int atY);
+  void drawCreditAndPayout(unsigned long credit, int payout);
 
 private:
   U8G2_SH1107_PIMORONI_128X128_2_HW_I2C _display;

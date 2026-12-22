@@ -18,7 +18,11 @@ void Speaker::play(Melody* const melody, unsigned long passedTimeMs) {
         return;
 
     Note note = melody->next();
-    playTone(note.frequency, note.duration);
+    if (note.frequency == 0) {
+        stopTone();
+    } else {
+        playTone(note.frequency, note.duration);
+    }
 }
 
 void Speaker::playMelody(const Note* melody, int size) {

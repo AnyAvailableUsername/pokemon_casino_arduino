@@ -1,8 +1,14 @@
 #pragma once
 
-#include <Arduino.h>
+#include <stdint.h>
 
 struct Note {
-  int frequency;
-  int duration;
+  uint16_t frequency;
+  uint16_t duration;
+  uint16_t pause;
+};
+
+struct MelodyEntry {
+  uint16_t frequency;
+  uint16_t packedTiming;
 };

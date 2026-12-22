@@ -18,4 +18,4 @@
 - Serial monitor: `arduino-cli monitor -p <COM-port> -c baudrate=9600`.
 
 ## Memory
-- The latest ATmega32U4 compile used 2,025 of 2,560 bytes of SRAM (535 bytes free) and warned about low memory. Recheck build output after changes; keep added global buffers small.
+- The latest ATmega32U4 compile used 28,008 of 28,672 bytes of flash (97%) and 1,169 of 2,560 bytes of SRAM (1,391 bytes free). Recheck build output after changes; use PROGMEM for constant data and keep added code and global buffers small.

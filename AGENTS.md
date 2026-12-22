@@ -11,9 +11,8 @@
 - `Bootloader::begin()` opens serial at 9600 baud and listens for `BOOTLOADER\n` during a 10-second startup window; `Bootloader::update()` continues polling in the main loop.
 
 ## Build and upload
-- There is no configured test or lint suite. Compile with `arduino-cli compile --fqbn SparkFun:avr:promicro:cpu=16MHzatmega32u4 .`.
-- Use `scripts/arduino-auto-upload.ps1` for hardware uploads:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/arduino-auto-upload.ps1 -WorkspaceFolder .`
+- For every firmware change, run this exact command from the repository root before reporting back; If upload fails, report the failure and do not claim the firmware is installed:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/arduino-auto-upload.ps1`
 - The running sketch enumerates as a Pro Micro; its Caterina bootloader enumerates as an Arduino Leonardo, often on a different COM port. The script sends `BOOTLOADER` over the application port, then uploads to the Leonardo port via AVR109. Close serial monitors before uploading.
 - Use `-Bootstrap` only to install or recover the serial bootloader command; double-pulse RST to GND when prompted. Normal uploads should not need it. Bootloader and upload wait limits can be set with `-BootloaderTimeoutSeconds` and `-UploadTimeoutSeconds`.
 - Serial monitor: `arduino-cli monitor -p <COM-port> -c baudrate=9600`.

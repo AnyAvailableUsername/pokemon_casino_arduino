@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <avr/pgmspace.h>
 #include <avr/wdt.h>
+#include <string.h>
 #include "src/IO/Joystick/Joystick.h"
 #include "src/IO/Display/Display.h"
 #include "src/IO/Speaker/Speaker.h"
@@ -77,7 +78,20 @@ void render() {
     display.firstPage();
     do {
         display.point(cursor.positionX(), cursor.positionY());
-        display.draw(apple, 0, 0);
+        for (int i = 0; i < 6; i++) {
+            int column = i % 3;
+            int row = i / 3;
+            int cellWidth = SCREEN_WIDTH / 3;
+            int cellX = column * cellWidth;
+            int cellY = row * (SCREEN_HEIGHT / 2);
+            Symbol& symbol = *slotSymbols[i];
+            int iconX = cellX + (cellWidth - symbol.width) / 2;
+            int iconY = cellY + 2 + (40 - symbol.height) / 2;
+            int labelX = cellX + (cellWidth - (strlen(slotSymbolNames[i]) * 4)) / 2;
+
+            display.draw(symbol, iconX, iconY);
+            display.print(slotSymbolNames[i], 0, labelX, cellY + 58);
+        }
     } while(display.nextPage());
 }
 

@@ -15,6 +15,7 @@ public:
 
   bool begin();
   void clear();
+  void print(const char* msg, int size, int x, int y);
   void print(const String &msg, int size, int x, int y);
   void point(int x, int y);
   void present();

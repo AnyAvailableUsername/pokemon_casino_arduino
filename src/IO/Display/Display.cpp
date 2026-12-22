@@ -30,7 +30,7 @@ void Display::clear() {
 }
 
 void Display::print(
-  const String& str,
+  const char* str,
   int size,
   int x, int y
 ) {
@@ -38,7 +38,15 @@ void Display::print(
   const char* font = U8G_FONT_SIZES[fidx];
 
   _display.setFont(font);
-  _display.drawStr(x, y, str.c_str());
+  _display.drawStr(x, y, str);
+}
+
+void Display::print(
+  const String& str,
+  int size,
+  int x, int y
+) {
+  print(str.c_str(), size, x, y);
 }
 
 void Display::point(int x, int y) {

@@ -1,5 +1,7 @@
 
 #include <Arduino.h>
+#include <avr/pgmspace.h>
+#include <avr/wdt.h>
 #include "src/IO/Joystick/Joystick.h"
 #include "src/IO/Display/Display.h"
 #include "src/IO/Speaker/Speaker.h"
@@ -14,10 +16,38 @@ Timer timer = Timer();
 Accelerator cursor = Accelerator();
 int fps = 60;
 
+static void enterBootloader() {
+    const uint16_t magicKeyPosition =
+        pgm_read_word(FLASHEND - 1) == 0xDCFB ? RAMEND - 1 : 0x0800;
+    *reinterpret_cast<volatile uint16_t*>(magicKeyPosition) = 0x7777;
+    wdt_enable(WDTO_120MS);
+    while (true) {}
+}
+
+static void checkBootloaderCommand() {
+    static const char command[] = "BOOTLOADER\n";
+    static uint8_t matchedLength = 0;
+
+    while (Serial.available() > 0) {
+        const char received = static_cast<char>(Serial.read());
+        if (received == command[matchedLength]) {
+            ++matchedLength;
+            if (matchedLength == sizeof(command) - 1) {
+                enterBootloader();
+            }
+        } else {
+            matchedLength = received == command[0] ? 1 : 0;
+        }
+    }
+}
+
 void setup() {
     pinMode(LED_BUILTIN, OUTPUT);
     Serial.begin(9600);
-    delay(10000);
+    for (unsigned long elapsed = 0; elapsed < 10000; elapsed += 10) {
+        checkBootloaderCommand();
+        delay(10);
+    }
     Serial.println("Initializing...");
     if (!display.begin()) {
         for (;;) {
@@ -45,6 +75,7 @@ void render() {
 }
 
 void loop() {
+    checkBootloaderCommand();
     // Serial.println("Looping... ");
     int passedTime = timer.passedTime();
     if (passedTime >= 1000 / fps) {

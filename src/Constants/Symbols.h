@@ -134,10 +134,10 @@ static Symbol* const slotSymbols[] = {
 };
 
 static const char* const slotSymbolNames[] = {
-  "Rattfratz",
-  "Karpador",
-  "Taubsi",
-  "Kirschen",
+  "Magikarp",
+  "Pidgey",
+  "Rattata",
+  "Cherries",
   "7",
   "BAR",
 };

@@ -43,12 +43,29 @@ void Wheel::stop() {
     spinning = false;
 }
 
+void Wheel::advanceSymbols(int count) {
+    if (symbolsSize <= 0) {
+        return;
+    }
+
+    int stoppedIndex = static_cast<int>(positionInSymbols + 0.5f);
+    stoppedIndex = (stoppedIndex + count) % symbolsSize;
+    if (stoppedIndex < 0) {
+        stoppedIndex += symbolsSize;
+    }
+    positionInSymbols = stoppedIndex;
+}
+
 bool Wheel::isSpinning() const {
     return spinning;
 }
 
 float Wheel::wheelPosition() const {
     return positionInSymbols;
+}
+
+int Wheel::symbolCount() const {
+    return symbolsSize;
 }
 
 const Symbol& Wheel::symbolAt(int index) const {

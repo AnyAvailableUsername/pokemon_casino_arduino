@@ -9,7 +9,7 @@ WheelBox::WheelBox()
           Wheel(wheel3Symbols, sizeof(wheel3Symbols) / sizeof(wheel3Symbols[0])),
       },
       nextWheelToStop(0),
-      bet(1),
+      betCoins(1),
       mode(Mode::Good),
       lastPayout(0) {}
 
@@ -18,7 +18,7 @@ bool WheelBox::setBet(int coins) {
         return false;
     }
 
-    bet = coins;
+    betCoins = coins;
     return true;
 }
 
@@ -45,6 +45,7 @@ void WheelBox::stopNextWheel() {
         wheels[nextWheelToStop].stop();
         ++nextWheelToStop;
         if (nextWheelToStop == WheelCount) {
+            enforceModeOnThirdWheel();
             lastPayout = calculatePayout();
         }
     }
@@ -54,46 +55,57 @@ const Wheel& WheelBox::wheelAt(int index) const {
     return wheels[index];
 }
 
+int WheelBox::bet() const {
+    return betCoins;
+}
+
 int WheelBox::payout() const {
     return lastPayout;
 }
 
 int WheelBox::calculatePayout() const {
-    if (mode == Mode::Bad) {
+    return calculatePayout(mode);
+}
+
+int WheelBox::calculatePayout(Mode payoutMode) const {
+    if (payoutMode == Mode::Bad) {
         return 0;
     }
 
-    if (bet == 3) {
-        const int firstDiagonalPayout = payoutForLine(1, 0, -1);
+    if (betCoins == 3) {
+        const int firstDiagonalPayout =
+            payoutForLine(1, 0, -1, payoutMode);
         if (firstDiagonalPayout > 0) {
             return firstDiagonalPayout;
         }
 
-        const int secondDiagonalPayout = payoutForLine(-1, 0, 1);
+        const int secondDiagonalPayout =
+            payoutForLine(-1, 0, 1, payoutMode);
         if (secondDiagonalPayout > 0) {
             return secondDiagonalPayout;
         }
     }
 
-    if (bet >= 2) {
-        const int topPayout = payoutForLine(-1, -1, -1);
+    if (betCoins >= 2) {
+        const int topPayout = payoutForLine(-1, -1, -1, payoutMode);
         if (topPayout > 0) {
             return topPayout;
         }
 
-        const int bottomPayout = payoutForLine(1, 1, 1);
+        const int bottomPayout = payoutForLine(1, 1, 1, payoutMode);
         if (bottomPayout > 0) {
             return bottomPayout;
         }
     }
 
-    return payoutForLine(0, 0, 0);
+    return payoutForLine(0, 0, 0, payoutMode);
 }
 
 int WheelBox::payoutForLine(
     int firstRow,
     int secondRow,
-    int thirdRow
+    int thirdRow,
+    Mode payoutMode
 ) const {
     const Symbol& first =
         wheels[0].symbolAt(static_cast<int>(wheels[0].wheelPosition()) + firstRow);
@@ -106,7 +118,7 @@ int WheelBox::payoutForLine(
         return 0;
     }
 
-    if (mode == Mode::Good && (&first == &seven || &first == &bar)) {
+    if (payoutMode == Mode::Good && (&first == &seven || &first == &bar)) {
         return 0;
     }
 
@@ -120,4 +132,51 @@ int WheelBox::payoutForLine(
         return 8;
     }
     return 15;
+}
+
+void WheelBox::enforceModeOnThirdWheel() {
+    const int maximumAdvances = wheels[2].symbolCount();
+    if (mode == Mode::Bad) {
+        for (int advance = 0; advance < maximumAdvances; ++advance) {
+            if (calculatePayout(Mode::Super) == 0) {
+                return;
+            }
+
+            wheels[2].advanceSymbols(1);
+        }
+        return;
+    }
+
+    if (mode == Mode::Good) {
+        int ordinaryWinSearchesRemaining = 4;
+        for (int advance = 0; advance < maximumAdvances; ++advance) {
+            const int unrestrictedPayout = calculatePayout(Mode::Super);
+            if (
+                unrestrictedPayout == 0 ||
+                (unrestrictedPayout != 100 && unrestrictedPayout != 300)
+            ) {
+                if (calculatePayout(Mode::Good) > 0) {
+                    return;
+                }
+
+                if (ordinaryWinSearchesRemaining == 0) {
+                    return;
+                }
+                --ordinaryWinSearchesRemaining;
+            }
+
+            wheels[2].advanceSymbols(1);
+        }
+        return;
+    }
+
+    if (calculatePayout(Mode::Super) > 0) {
+        return;
+    }
+    for (int attempt = 0; attempt < 4; ++attempt) {
+        wheels[2].advanceSymbols(1);
+        if (calculatePayout(Mode::Super) > 0) {
+            return;
+        }
+    }
 }

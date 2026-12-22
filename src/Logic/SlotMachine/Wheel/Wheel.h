@@ -15,7 +15,9 @@ public:
     void spin(unsigned long timePassedMs);
     void start();
     void stop();
+    void advanceSymbols(int count);
     bool isSpinning() const;
     float wheelPosition() const;
+    int symbolCount() const;
     const Symbol& symbolAt(int index) const;
 };

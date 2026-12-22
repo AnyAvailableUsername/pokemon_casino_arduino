@@ -20,15 +20,23 @@ public:
     void spin(unsigned long timePassedMs);
     void stopNextWheel();
     const Wheel& wheelAt(int index) const;
+    int bet() const;
     int payout() const;
 
 private:
     int calculatePayout() const;
-    int payoutForLine(int firstRow, int secondRow, int thirdRow) const;
+    int calculatePayout(Mode payoutMode) const;
+    int payoutForLine(
+        int firstRow,
+        int secondRow,
+        int thirdRow,
+        Mode payoutMode
+    ) const;
+    void enforceModeOnThirdWheel();
 
     Wheel wheels[WheelCount];
     int nextWheelToStop;
-    int bet;
+    int betCoins;
     Mode mode;
     int lastPayout;
 };

@@ -5,6 +5,7 @@
 
 #include "../../Logic/SlotMachine/Symbol/Symbol.h"
 #include "../../Logic/SlotMachine/Wheel/Wheel.h"
+#include "../../Logic/SlotMachine/WheelBox/WheelBox.h"
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 128
@@ -24,6 +25,7 @@ public:
 
   void draw(const Symbol& symbol, int atX, int atY);
   void draw(const Wheel& wheel, int atX, int atY);
+  void draw(const WheelBox& wheelBox, int atX, int atY);
 
 private:
   U8G2_SH1107_PIMORONI_128X128_2_HW_I2C _display;

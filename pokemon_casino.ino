@@ -6,17 +6,13 @@
 #include "src/IO/Display/Display.h"
 #include "src/IO/Speaker/Speaker.h"
 #include "src/Logic/Timer/Timer.h"
-#include "src/Constants/Symbols.h"
+#include "src/Logic/SlotMachine/WheelBox/WheelBox.h"
 
 Display display;
 Joystick joystick(A0, A1, 6);
 Speaker speaker(4);
 Timer timer = Timer();
-Wheel wheels[] = {
-    Wheel(wheel1Symbols, sizeof(wheel1Symbols) / sizeof(wheel1Symbols[0])),
-    Wheel(wheel2Symbols, sizeof(wheel2Symbols) / sizeof(wheel2Symbols[0])),
-    Wheel(wheel3Symbols, sizeof(wheel3Symbols) / sizeof(wheel3Symbols[0])),
-};
+WheelBox wheelBox;
 int fps = 60;
 
 static void enterBootloader() {
@@ -60,17 +56,16 @@ void setup() {
 
     // display.say("Booting...", true);
     joystick.begin();
-    for (Wheel& wheel : wheels) {
-        wheel.start();
-    }
+    wheelBox.start();
     timer.update();
     Serial.println("Setup done");
 }
 
 void update(unsigned long passedTimeMs) {
-    for (Wheel& wheel : wheels) {
-        wheel.spin(passedTimeMs);
+    if (joystick.wasClicked()) {
+        wheelBox.stopNextWheel();
     }
+    wheelBox.spin(passedTimeMs);
     // speaker.play(melody, passedTimeMs);
 }
 
@@ -78,9 +73,7 @@ void render() {
     joystick.print();
     display.firstPage();
     do {
-        display.draw(wheels[0], 4, 0);
-        display.draw(wheels[1], 48, 0);
-        display.draw(wheels[2], 92, 0);
+        display.draw(wheelBox, 4, 0);
     } while(display.nextPage());
 }
 

@@ -105,3 +105,43 @@ void Display::draw(const Wheel& wheel, int atX, int atY) {
 
   _display.setMaxClipWindow();
 }
+
+void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
+  const Symbol& symbol = wheelBox.wheelAt(0).symbolAt(0);
+  const int wheelGap = 8;
+  const int frameBorder = 2;
+  const int wheelStepX =
+    symbol.width + frameBorder * 2 + wheelGap;
+  const int firstCenterX =
+    atX + frameBorder + symbol.width / 2;
+  const int lastCenterX =
+    firstCenterX + (WheelBox::WheelCount - 1) * wheelStepX;
+  const int firstCenterY =
+    atY + frameBorder + symbol.height / 2;
+  const int middleCenterY = firstCenterY + symbol.height;
+  const int lastCenterY = middleCenterY + symbol.height;
+
+  _display.drawLine(
+    firstCenterX, firstCenterY, lastCenterX, lastCenterY
+  );
+  _display.drawLine(
+    firstCenterX, middleCenterY, lastCenterX, middleCenterY
+  );
+  _display.drawLine(
+    firstCenterX, lastCenterY, lastCenterX, firstCenterY
+  );
+
+  _display.setDrawColor(0);
+  for (int i = 0; i < WheelBox::WheelCount; ++i) {
+    const int frameX = atX + i * wheelStepX;
+    _display.drawBox(
+      frameX + 1, atY + 1,
+      symbol.width + 2, symbol.height * 3 + 2
+    );
+  }
+  _display.setDrawColor(1);
+
+  for (int i = 0; i < WheelBox::WheelCount; ++i) {
+    draw(wheelBox.wheelAt(i), atX + i * wheelStepX, atY);
+  }
+}

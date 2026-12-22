@@ -1,22 +1,22 @@
 # Repository guidance
 
 ## Firmware
+- This is one Arduino CLI sketch rooted at `pokemon_casino.ino`; modules are under `src/IO`, `src/Logic`, and `src/Constants`. `WheelBox` owns the three reels; `Display` renders the reels and paylines.
+- The connected board is a 5 V / 16 MHz SparkFun Pro Micro. Build with `SparkFun:avr:promicro:cpu=16MHzatmega32u4`.
+- `README.md` and the VS Code board picker still list older Arduino Micro/Leonardo build targets; do not use those for the connected board.
+- Install the `arduino:avr` core, SparkFun AVR boards, and U8g2:
+  `arduino-cli core install arduino:avr`
+  `arduino-cli core install SparkFun:avr@1.1.13 --additional-urls https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json`
+  `arduino-cli lib install U8g2`
+- `Bootloader::begin()` opens serial at 9600 baud and listens for `BOOTLOADER\n` during a 10-second startup window; `Bootloader::update()` continues polling in the main loop.
 
-- This is one Arduino CLI sketch rooted at `pokemon_casino.ino`; firmware modules are under `src/IO`, `src/Logic`, and `src/Constants`.
-- The connected board is a 5 V / 16 MHz Pro Micro. Build with `SparkFun:avr:promicro:cpu=16MHzatmega32U4`; the README and VS Code FQBN picker still list older Arduino Micro/Leonardo choices.
-- Setup requires the `arduino:avr` core, SparkFun AVR boards, and U8g2. Install with `arduino-cli core install arduino:avr`, `arduino-cli core install SparkFun:avr@1.1.13 --additional-urls https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json`, and `arduino-cli lib install U8g2`.
-
-## Upload
-
-- Use `scripts/arduino-auto-upload.ps1` for the standard compile-and-upload flow:
+## Build and upload
+- There is no configured test or lint suite. Compile with `arduino-cli compile --fqbn SparkFun:avr:promicro:cpu=16MHzatmega32u4 .`.
+- Use `scripts/arduino-auto-upload.ps1` for hardware uploads:
   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/arduino-auto-upload.ps1 -WorkspaceFolder .`
-- The running sketch enumerates as a Pro Micro; its Caterina bootloader enumerates as an Arduino Leonardo, often on a different COM port. The script sends `BOOTLOADER` over USB serial, then uploads to the detected Leonardo bootloader with AVR109.
-- Use `-Bootstrap` only to install the serial bootloader command for the first time (or to recover it). The script then waits for the bootloader; double-pulse RST to GND when prompted. Normal uploads should not need this.
-- Close any serial monitor before upload; the script must open the application COM port to send `BOOTLOADER`. VS Code's `Arduino: Auto Compile + Upload` flashes hardware; `Arduino: Compile + Upload + Monitor` also opens the monitor.
-- Upload wait limits are configurable with `-BootloaderTimeoutSeconds` (default 15) and `-UploadTimeoutSeconds` (default 30).
-- Serial output uses 9600 baud: `arduino-cli monitor -p <COM-port> -c baudrate=9600`.
+- The running sketch enumerates as a Pro Micro; its Caterina bootloader enumerates as an Arduino Leonardo, often on a different COM port. The script sends `BOOTLOADER` over the application port, then uploads to the Leonardo port via AVR109. Close serial monitors before uploading.
+- Use `-Bootstrap` only to install or recover the serial bootloader command; double-pulse RST to GND when prompted. Normal uploads should not need it. Bootloader and upload wait limits can be set with `-BootloaderTimeoutSeconds` and `-UploadTimeoutSeconds`.
+- Serial monitor: `arduino-cli monitor -p <COM-port> -c baudrate=9600`.
 
-## Verification
-
-- There is no configured test or lint suite; compile with `arduino-cli compile --fqbn SparkFun:avr:promicro:cpu=16MHzatmega32U4 .`.
-- The ATmega32U4 build currently leaves about 594 bytes of SRAM; be cautious about adding global buffers.
+## Memory
+- The latest ATmega32U4 compile used 2,025 of 2,560 bytes of SRAM (535 bytes free) and warned about low memory. Recheck build output after changes; keep added global buffers small.

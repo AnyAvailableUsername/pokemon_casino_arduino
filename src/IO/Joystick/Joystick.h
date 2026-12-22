@@ -6,6 +6,9 @@ private:
     int VRxPin; // Analog pin for VRx
     int VRyPin; // Analog pin for VRy
     int SWPin;  // Digital pin for SW (button)
+    bool lastPressState;
+    bool pressState;
+    unsigned long lastDebounceTime;
 
     float normalize(int readValue);
 public:
@@ -16,6 +19,7 @@ public:
     float readX();
     float readY();
     bool isButtonPressed();
+    bool wasClicked();
     void print();
 
     /* todo

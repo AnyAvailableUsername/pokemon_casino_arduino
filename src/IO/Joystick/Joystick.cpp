@@ -2,13 +2,21 @@
 
 // Constructor
 Joystick::Joystick(int vrxPin, int vryPin, int swPin)
-    : VRxPin(vrxPin), VRyPin(vryPin), SWPin(swPin) {}
+    : VRxPin(vrxPin),
+      VRyPin(vryPin),
+      SWPin(swPin),
+      lastPressState(false),
+      pressState(false),
+      lastDebounceTime(0) {}
 
 // Initialize joystick
 void Joystick::begin() {
     pinMode(VRxPin, INPUT);
     pinMode(VRyPin, INPUT);
     pinMode(SWPin, INPUT_PULLUP); // Use pull-up resistor for the button
+    lastPressState = isButtonPressed();
+    pressState = lastPressState;
+    lastDebounceTime = millis();
 }
 
 float Joystick::normalize(int readValue) {
@@ -32,6 +40,27 @@ float Joystick::readY() {
 // Read joystick button state
 bool Joystick::isButtonPressed() {
     return digitalRead(SWPin) == LOW; // Button pressed is LOW
+}
+
+bool Joystick::wasClicked() {
+    const unsigned long debounceDelayMs = 50;
+    const bool currentPressState = isButtonPressed();
+    const unsigned long currentTimeMs = millis();
+
+    if (currentPressState != lastPressState) {
+        lastPressState = currentPressState;
+        lastDebounceTime = currentTimeMs;
+    }
+
+    if (
+        currentPressState != pressState &&
+        currentTimeMs - lastDebounceTime >= debounceDelayMs
+    ) {
+        pressState = currentPressState;
+        return pressState;
+    }
+
+    return false;
 }
 
 // Debug output

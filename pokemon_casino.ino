@@ -2,11 +2,9 @@
 #include <Arduino.h>
 #include <avr/pgmspace.h>
 #include <avr/wdt.h>
-#include <string.h>
 #include "src/IO/Joystick/Joystick.h"
 #include "src/IO/Display/Display.h"
 #include "src/IO/Speaker/Speaker.h"
-#include "src/Logic/Accelerator/Accelerator.h"
 #include "src/Logic/Timer/Timer.h"
 #include "src/Constants/Symbols.h"
 
@@ -14,7 +12,11 @@ Display display;
 Joystick joystick(A0, A1, 6);
 Speaker speaker(4);
 Timer timer = Timer();
-Accelerator cursor = Accelerator();
+Wheel wheels[] = {
+    Wheel(wheel1Symbols, sizeof(wheel1Symbols) / sizeof(wheel1Symbols[0])),
+    Wheel(wheel2Symbols, sizeof(wheel2Symbols) / sizeof(wheel2Symbols[0])),
+    Wheel(wheel3Symbols, sizeof(wheel3Symbols) / sizeof(wheel3Symbols[0])),
+};
 int fps = 60;
 
 static void enterBootloader() {
@@ -58,18 +60,17 @@ void setup() {
 
     // display.say("Booting...", true);
     joystick.begin();
+    for (Wheel& wheel : wheels) {
+        wheel.start();
+    }
     timer.update();
     Serial.println("Setup done");
 }
 
 void update(unsigned long passedTimeMs) {
-    cursor.update(
-        joystick.readX(),
-        joystick.readY(),
-        passedTimeMs,
-        SCREEN_WIDTH - 1,
-        SCREEN_HEIGHT - 1
-    );
+    for (Wheel& wheel : wheels) {
+        wheel.spin(passedTimeMs);
+    }
     // speaker.play(melody, passedTimeMs);
 }
 
@@ -77,21 +78,9 @@ void render() {
     joystick.print();
     display.firstPage();
     do {
-        display.point(cursor.positionX(), cursor.positionY());
-        for (int i = 0; i < 6; i++) {
-            int column = i % 3;
-            int row = i / 3;
-            int cellWidth = SCREEN_WIDTH / 3;
-            int cellX = column * cellWidth;
-            int cellY = row * (SCREEN_HEIGHT / 2);
-            Symbol& symbol = *slotSymbols[i];
-            int iconX = cellX + (cellWidth - symbol.width) / 2;
-            int iconY = cellY + 2 + (40 - symbol.height) / 2;
-            int labelX = cellX + (cellWidth - (strlen(slotSymbolNames[i]) * 4)) / 2;
-
-            display.draw(symbol, iconX, iconY);
-            display.print(slotSymbolNames[i], 0, labelX, cellY + 58);
-        }
+        display.draw(wheels[0], 4, 0);
+        display.draw(wheels[1], 48, 0);
+        display.draw(wheels[2], 92, 0);
     } while(display.nextPage());
 }
 

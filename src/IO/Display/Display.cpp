@@ -68,7 +68,7 @@ bool Display::nextPage() {
   return _display.nextPage();
 }
 
-void Display::draw(Symbol& symbol, int atX, int atY) {
+void Display::draw(const Symbol& symbol, int atX, int atY) {
   _display.drawXBM(
     atX, atY,
     symbol.width, symbol.height,
@@ -76,13 +76,32 @@ void Display::draw(Symbol& symbol, int atX, int atY) {
   );
 }
 
-void Display::draw(Wheel& wheel, int atX, int atY) {
-  Symbol* symbols = wheel.symbols;
-  float pos = wheel.wheelPosition();
-  int index = int(pos);
-  float offset = pos - index;
+void Display::draw(const Wheel& wheel, int atX, int atY) {
+  const int viewportX = atX + 2;
+  const int viewportY = atY + 2;
+  const int firstIndex = static_cast<int>(wheel.wheelPosition());
+  const float offset = wheel.wheelPosition() - firstIndex;
+  const Symbol& centerSymbol = wheel.symbolAt(firstIndex);
+  const int viewportHeight = centerSymbol.height * 3;
+  const int viewportWidth = centerSymbol.width;
 
-  for (int i=index-1; i < index+2; i++) {
-    draw(symbols[i], atX, atY);
+  _display.drawFrame(
+    atX, atY,
+    viewportWidth + 4, viewportHeight + 4
+  );
+  _display.setClipWindow(
+    viewportX, viewportY,
+    viewportX + viewportWidth - 1, viewportY + viewportHeight - 1
+  );
+
+  for (int row = -1; row <= 2; ++row) {
+    const Symbol& symbol = wheel.symbolAt(firstIndex + row);
+    const int symbolY =
+      viewportY + (viewportHeight - symbol.height) / 2
+      + static_cast<int>((row - offset) * symbol.height);
+    const int symbolX = viewportX + (viewportWidth - symbol.width) / 2;
+    draw(symbol, symbolX, symbolY);
   }
+
+  _display.setMaxClipWindow();
 }

@@ -1,17 +1,21 @@
+#pragma once
+
 #include "../Symbol/Symbol.h"
 
 class Wheel {
-public:
-    Symbol *symbols;
+private:
+    Symbol* const* symbols;
     int symbolsSize;
-    float symbolsPerSecond = 2;
-    unsigned long spinningTimeMs = 0;
+    float symbolsPerSecond;
+    float positionInSymbols;
+    bool spinning;
 
-    Wheel(Symbol *symbols, int size);
+public:
+    Wheel(Symbol* const* symbols, int size, float symbolsPerSecond = 2.0f);
     void spin(unsigned long timePassedMs);
-    float wheelPosition();
     void start();
-
-
-
+    void stop();
+    bool isSpinning() const;
+    float wheelPosition() const;
+    const Symbol& symbolAt(int index) const;
 };

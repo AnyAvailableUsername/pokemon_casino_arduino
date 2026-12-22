@@ -1,21 +1,58 @@
 #include "Wheel.h"
 
-Wheel::Wheel(Symbol *symbols, int size) {
-    this->symbols = symbols;
-    this->symbolsSize = size;
-}
+Wheel::Wheel(Symbol* const* symbols, int size, float symbolsPerSecond)
+    : symbols(symbols),
+      symbolsSize(size),
+      symbolsPerSecond(symbolsPerSecond),
+      positionInSymbols(0.0f),
+      spinning(false) {}
 
 void Wheel::spin(unsigned long timePassedMs) {
-    spinningTimeMs += timePassedMs;
+    if (!spinning || symbolsSize <= 0) {
+        return;
+    }
+
+    positionInSymbols -= (timePassedMs * symbolsPerSecond) / 1000.0f;
+    while (positionInSymbols < 0.0f) {
+        positionInSymbols += symbolsSize;
+    }
+    while (positionInSymbols >= symbolsSize) {
+        positionInSymbols -= symbolsSize;
+    }
 }
 
 void Wheel::start() {
-    spinningTimeMs = 0;
+    if (symbolsSize > 0) {
+        spinning = true;
+    }
 }
 
-float Wheel::wheelPosition() {
-    float symbolsPassed = spinningTimeMs / 1000 * symbolsPerSecond;
-    int floored = int(symbolsPassed);
-    int index = floored % symbolsSize;
-    return symbolsPassed - floored + index;
+void Wheel::stop() {
+    if (symbolsSize <= 0) {
+        spinning = false;
+        return;
+    }
+
+    int stoppedIndex = static_cast<int>(positionInSymbols + 0.5f);
+    if (stoppedIndex >= symbolsSize) {
+        stoppedIndex = 0;
+    }
+    positionInSymbols = stoppedIndex;
+    spinning = false;
+}
+
+bool Wheel::isSpinning() const {
+    return spinning;
+}
+
+float Wheel::wheelPosition() const {
+    return positionInSymbols;
+}
+
+const Symbol& Wheel::symbolAt(int index) const {
+    index %= symbolsSize;
+    if (index < 0) {
+        index += symbolsSize;
+    }
+    return *symbols[index];
 }

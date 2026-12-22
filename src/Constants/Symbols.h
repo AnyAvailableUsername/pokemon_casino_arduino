@@ -124,6 +124,26 @@ static unsigned char taubsi_bitmap[] = {
 };
 static Symbol taubsi = { taubsi_bitmap, 32, 32 };
 
+// Reel orders from pokered/data/slot_machine_wheels.asm.
+// Mouse, fish, and bird map to Rattata, Magikarp, and Pidgey.
+static Symbol* const wheel1Symbols[] = {
+  &seven, &rattfratz, &karpador, &bar, &cherries, &seven,
+  &karpador, &taubsi, &bar, &cherries, &seven, &rattfratz,
+  &taubsi, &bar, &cherries, &seven, &rattfratz, &karpador,
+};
+
+static Symbol* const wheel2Symbols[] = {
+  &seven, &karpador, &cherries, &taubsi, &rattfratz, &bar,
+  &cherries, &karpador, &taubsi, &cherries, &bar, &karpador,
+  &taubsi, &cherries, &rattfratz, &seven, &karpador, &cherries,
+};
+
+static Symbol* const wheel3Symbols[] = {
+  &seven, &taubsi, &karpador, &cherries, &rattfratz, &taubsi,
+  &karpador, &cherries, &rattfratz, &taubsi, &karpador, &cherries,
+  &rattfratz, &taubsi, &bar, &seven, &taubsi, &karpador,
+};
+
 static Symbol* const slotSymbols[] = {
   &rattfratz,
   &karpador,

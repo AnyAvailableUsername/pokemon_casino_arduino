@@ -69,7 +69,7 @@ bool Display::nextPage() {
 }
 
 void Display::draw(const Symbol& symbol, int atX, int atY) {
-  _display.drawXBM(
+  _display.drawXBMP(
     atX, atY,
     symbol.width, symbol.height,
     symbol.bitmap

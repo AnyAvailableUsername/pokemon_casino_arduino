@@ -1,10 +1,13 @@
 #pragma once
+
+#include <avr/pgmspace.h>
+
 #include "../Logic/SlotMachine/Symbol/Symbol.h"
 
 // Each sheet row stores TOP (right half) then BOTTOM (left half).
 // Seeded random dithering uses 25% lit bits / 75% dark for gray source pixels.
 // Source pixels are doubled to fit the 32x32 slot display.
-static unsigned char seven_bitmap[] = {
+static const unsigned char seven_bitmap[] PROGMEM = {
   0xC0, 0x3F, 0x00, 0xF0, 0xC0, 0x3F, 0x00, 0xF0,
   0xC0, 0xF5, 0x0F, 0xCC, 0xC0, 0xF0, 0x0F, 0xCC,
   0x30, 0x30, 0xFC, 0xD7, 0x30, 0x32, 0xFC, 0xC3,
@@ -24,7 +27,7 @@ static unsigned char seven_bitmap[] = {
 };
 static Symbol seven = { seven_bitmap, 32, 32 };
 
-static unsigned char cherries_bitmap[] = {
+static const unsigned char cherries_bitmap[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0xC0, 0xCF, 0x0F, 0x00, 0xC0, 0xCF, 0x0F,
@@ -44,7 +47,7 @@ static unsigned char cherries_bitmap[] = {
 };
 static Symbol cherries = { cherries_bitmap, 32, 32 };
 
-static unsigned char rattfratz_bitmap[] = {
+static const unsigned char magikarp_bitmap[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0xC0, 0x00, 0x00, 0x00, 0xC0, 0x00, 0x00,
   0x00, 0x30, 0x0F, 0x00, 0x00, 0x30, 0x0F, 0x00,
@@ -62,9 +65,9 @@ static unsigned char rattfratz_bitmap[] = {
   0x00, 0xFC, 0x03, 0x00, 0x00, 0xFC, 0x03, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
-static Symbol rattfratz = { rattfratz_bitmap, 32, 32 };
+static Symbol magikarp = { magikarp_bitmap, 32, 32 };
 
-static unsigned char bar_bitmap[] = {
+static const unsigned char bar_bitmap[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0xF0, 0x0F, 0x00, 0x00, 0xF0, 0x0F, 0x00,
   0x00, 0xFF, 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0x00,
@@ -84,7 +87,7 @@ static unsigned char bar_bitmap[] = {
 };
 static Symbol bar = { bar_bitmap, 32, 32 };
 
-static unsigned char karpador_bitmap[] = {
+static const unsigned char pidgey_bitmap[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0xF0, 0x0F, 0x00, 0x00, 0xF0, 0x0F, 0x00,
   0x00, 0x0F, 0x30, 0x00, 0x00, 0x0F, 0x38, 0x00,
@@ -102,9 +105,9 @@ static unsigned char karpador_bitmap[] = {
   0xF0, 0xF0, 0xC3, 0x03, 0xF0, 0xF0, 0xC3, 0x03,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
-static Symbol karpador = { karpador_bitmap, 32, 32 };
+static Symbol pidgey = { pidgey_bitmap, 32, 32 };
 
-static unsigned char taubsi_bitmap[] = {
+static const unsigned char rattata_bitmap[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x30, 0xFC, 0xFF, 0x00, 0x30, 0xFC, 0xFF, 0x00,
   0xC0, 0x03, 0x00, 0x03, 0xC0, 0x03, 0x00, 0x03,
@@ -122,32 +125,32 @@ static unsigned char taubsi_bitmap[] = {
   0x3C, 0xFC, 0xC3, 0x03, 0x3C, 0xFC, 0xC3, 0x03,
   0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0xC0, 0x03,
 };
-static Symbol taubsi = { taubsi_bitmap, 32, 32 };
+static Symbol rattata = { rattata_bitmap, 32, 32 };
 
 // Reel orders from pokered/data/slot_machine_wheels.asm.
 // Mouse, fish, and bird map to Rattata, Magikarp, and Pidgey.
-static Symbol* const wheel1Symbols[] = {
-  &seven, &rattfratz, &karpador, &bar, &cherries, &seven,
-  &karpador, &taubsi, &bar, &cherries, &seven, &rattfratz,
-  &taubsi, &bar, &cherries, &seven, &rattfratz, &karpador,
+static Symbol* const wheel1Symbols[] PROGMEM = {
+  &seven, &rattata, &magikarp, &bar, &cherries, &seven,
+  &magikarp, &pidgey, &bar, &cherries, &seven, &rattata,
+  &pidgey, &bar, &cherries, &seven, &rattata, &magikarp,
 };
 
-static Symbol* const wheel2Symbols[] = {
-  &seven, &karpador, &cherries, &taubsi, &rattfratz, &bar,
-  &cherries, &karpador, &taubsi, &cherries, &bar, &karpador,
-  &taubsi, &cherries, &rattfratz, &seven, &karpador, &cherries,
+static Symbol* const wheel2Symbols[] PROGMEM = {
+  &seven, &magikarp, &cherries, &pidgey, &rattata, &bar,
+  &cherries, &magikarp, &pidgey, &cherries, &bar, &magikarp,
+  &pidgey, &cherries, &rattata, &seven, &magikarp, &cherries,
 };
 
-static Symbol* const wheel3Symbols[] = {
-  &seven, &taubsi, &karpador, &cherries, &rattfratz, &taubsi,
-  &karpador, &cherries, &rattfratz, &taubsi, &karpador, &cherries,
-  &rattfratz, &taubsi, &bar, &seven, &taubsi, &karpador,
+static Symbol* const wheel3Symbols[] PROGMEM = {
+  &seven, &pidgey, &rattata, &cherries, &magikarp, &pidgey,
+  &rattata, &cherries, &magikarp, &pidgey, &rattata, &cherries,
+  &magikarp, &pidgey, &bar, &seven, &pidgey, &rattata,
 };
 
 static Symbol* const slotSymbols[] = {
-  &rattfratz,
-  &karpador,
-  &taubsi,
+  &magikarp,
+  &pidgey,
+  &rattata,
   &cherries,
   &seven,
   &bar,

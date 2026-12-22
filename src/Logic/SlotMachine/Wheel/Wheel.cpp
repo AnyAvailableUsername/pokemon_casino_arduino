@@ -1,5 +1,7 @@
 #include "Wheel.h"
 
+#include <avr/pgmspace.h>
+
 Wheel::Wheel(Symbol* const* symbols, int size, float symbolsPerSecond)
     : symbols(symbols),
       symbolsSize(size),
@@ -54,5 +56,8 @@ const Symbol& Wheel::symbolAt(int index) const {
     if (index < 0) {
         index += symbolsSize;
     }
-    return *symbols[index];
+    const Symbol* symbol = static_cast<const Symbol*>(
+        pgm_read_ptr(&symbols[index])
+    );
+    return *symbol;
 }

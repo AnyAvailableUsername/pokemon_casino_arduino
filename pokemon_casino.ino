@@ -57,11 +57,18 @@ void setup() {
 
     // display.say("Booting...", true);
     joystick.begin();
+    timer.update();
     Serial.println("Setup done");
 }
 
 void update(unsigned long passedTimeMs) {
-    cursor.update(joystick.readX(), joystick.readY(), passedTimeMs);
+    cursor.update(
+        joystick.readX(),
+        joystick.readY(),
+        passedTimeMs,
+        SCREEN_WIDTH - 1,
+        SCREEN_HEIGHT - 1
+    );
     // speaker.play(melody, passedTimeMs);
 }
 

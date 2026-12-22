@@ -9,14 +9,16 @@ private:
     float velY = 0;
     float accX = 0;
     float accY = 0;
-    float mass = 50000;
-    float friction = 1.1;
+    float mass = 5000;
+    float friction = 1.3;
 
 public:
     void update(
         float accelerationX,
         float accelerationY,
-        int passedTimeMs
+        int passedTimeMs,
+        float maxPositionX,
+        float maxPositionY
     );
 
     float positionX();

@@ -25,12 +25,16 @@ SlotMachineGame::SlotMachineGame(
 
 void SlotMachineGame::begin() {
     coinBalance = CreditStorage::load(initialCoinBalance);
+    if (coinBalance == 0) {
+        coinBalance = initialCoinBalance;
+        CreditStorage::save(coinBalance);
+    }
     luckyStreakWinsRemaining = 0;
     currentBet = 1;
     stoppedWheelCount = 0;
     lastPayout = 0;
     currentMode = WheelBox::Mode::Bad;
-    currentState = coinBalance == 0 ? State::OutOfCoins : State::Ready;
+    currentState = State::Ready;
     superModeActive = false;
     wheelBox.setBet(currentBet);
 }
@@ -148,6 +152,9 @@ void SlotMachineGame::finishSpin() {
         coinBalance = MaximumCoinBalance;
     } else {
         coinBalance += winnings;
+    }
+    if (coinBalance == 0) {
+        coinBalance = initialCoinBalance;
     }
     CreditStorage::save(coinBalance);
     if (lastPayout == 100) {

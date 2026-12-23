@@ -11,7 +11,7 @@ private:
     bool spinning;
 
 public:
-    Wheel(Symbol* const* symbols, int size, float symbolsPerSecond = 12.0f);
+    Wheel(Symbol* const* symbols, int size, float symbolsPerSecond = 9.0f);
     void spin(unsigned long timePassedMs);
     void start();
     void stop();

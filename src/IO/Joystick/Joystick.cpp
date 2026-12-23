@@ -68,7 +68,7 @@ bool Joystick::isButtonPressed() {
 }
 
 bool Joystick::wasClicked() {
-    const unsigned long debounceDelayMs = 10;
+    const unsigned long debounceDelayMs = 1;
     const bool currentPressState = isButtonPressed();
     const unsigned long currentTimeMs = millis();
 

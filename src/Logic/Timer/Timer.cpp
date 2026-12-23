@@ -1,9 +1,9 @@
 #include "Timer.h"
 
 unsigned long Timer::passedTime() {
-    return millis() - lastFrameTime;
+    return millis() - lastUpdateMs;
 }
 
 void Timer::update() {
-    lastFrameTime = millis();
+    lastUpdateMs = millis();
 }

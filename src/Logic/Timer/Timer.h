@@ -3,7 +3,7 @@
 
 class Timer {
 private:
-    unsigned long lastFrameTime = 0;
+    unsigned long lastUpdateMs = 0;
 
 public:
     unsigned long passedTime();

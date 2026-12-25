@@ -3,10 +3,23 @@
 #include "../../../Constants/Symbols.h"
 
 WheelBox::WheelBox()
-    : wheels{
-          Wheel(wheel1Symbols, sizeof(wheel1Symbols) / sizeof(wheel1Symbols[0])),
-          Wheel(wheel2Symbols, sizeof(wheel2Symbols) / sizeof(wheel2Symbols[0])),
-          Wheel(wheel3Symbols, sizeof(wheel3Symbols) / sizeof(wheel3Symbols[0])),
+    : Drawable(0x07),
+      wheels{
+          Wheel(
+              wheel1Symbols,
+              sizeof(wheel1Symbols) / sizeof(wheel1Symbols[0]),
+              1U << 0
+          ),
+          Wheel(
+              wheel2Symbols,
+              sizeof(wheel2Symbols) / sizeof(wheel2Symbols[0]),
+              1U << 1
+          ),
+          Wheel(
+              wheel3Symbols,
+              sizeof(wheel3Symbols) / sizeof(wheel3Symbols[0]),
+              1U << 2
+          ),
       },
       nextWheelToStop(0),
       betCoins(1),
@@ -18,6 +31,9 @@ bool WheelBox::setBet(int coins) {
         return false;
     }
 
+    if (betCoins != coins) {
+        markChanged();
+    }
     betCoins = coins;
     return true;
 }
@@ -32,22 +48,55 @@ void WheelBox::start() {
     for (int i = 0; i < WheelCount; ++i) {
         wheels[i].start();
     }
+    updateSpinningWheelSpeeds();
 }
 
 void WheelBox::spin(unsigned long timePassedMs) {
     for (int i = 0; i < WheelCount; ++i) {
-        wheels[i].spin(timePassedMs);
+        wheels[i].spin(timePassedMs, i == nextWheelToStop);
     }
+}
+
+bool WheelBox::isActiveWheel(int index) const {
+    return index == nextWheelToStop && wheels[index].isSpinning();
+}
+
+uint8_t WheelBox::takeChangedPages() {
+    uint8_t changedPages = Drawable::takeChangedPages();
+    for (int i = 0; i < WheelCount; ++i) {
+        changedPages |= wheels[i].takeChangedPages();
+    }
+    return changedPages;
 }
 
 void WheelBox::stopNextWheel() {
     if (nextWheelToStop < WheelCount) {
         wheels[nextWheelToStop].stop();
+        updateSpinningWheelSpeeds();
         ++nextWheelToStop;
         if (nextWheelToStop == WheelCount) {
             enforceModeOnThirdWheel();
             lastPayout = calculatePayout();
         }
+    }
+}
+
+void WheelBox::updateSpinningWheelSpeeds() {
+    bool fastWheelAssigned = false;
+    const float focusedWheelSpeed[] = {3.0f, 6.0f, 9.0f};
+    const float otherWheelSpeed[] = {2.0f, 3.0f};
+    for (int i = 0; i < WheelCount; ++i) {
+        if (!wheels[i].isSpinning()) {
+            continue;
+        }
+
+
+        wheels[i].setSymbolsPerSecond(
+            fastWheelAssigned 
+                ? otherWheelSpeed[i-1]
+                : focusedWheelSpeed[i]
+        );
+        fastWheelAssigned = true;
     }
 }
 

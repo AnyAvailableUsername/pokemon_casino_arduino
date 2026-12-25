@@ -15,9 +15,15 @@ Bootloader bootloader;
 Joystick joystick(A0, A1, 6);
 Speaker speaker(4);
 Timer timer = Timer();
+Timer pageTimer = Timer();
 WheelBox wheelBox;
 SlotMachineGame game(wheelBox, StartingCoinBalance);
-int fps = 60;
+const unsigned long PageCount = 4;
+const unsigned long Fps = 16;
+const unsigned long DisplayPageIntervalMs = 1000UL / (Fps * PageCount);
+bool isRendering = false;
+unsigned long stateTimeMs = 0;
+unsigned long renderTimeMs = 0;
 
 void setup() {
     pinMode(LED_BUILTIN, OUTPUT);
@@ -28,6 +34,7 @@ void setup() {
             Serial.println("Display init failed");
         }
     }
+    display.firstPage();
 
     // display.say("Booting...", true);
     joystick.begin();
@@ -35,38 +42,59 @@ void setup() {
     randomSeed(analogRead(A2) + micros());
     game.begin();
     timer.update();
+    pageTimer.update();
+    stateTimeMs = millis();
     Serial.println("Setup done");
 }
 
-void update(unsigned long passedTimeMs) {
-    const int betDirection = joystick.verticalMove();
-    if (betDirection != 0) {
-        game.adjustBet(betDirection);
-    }
-
-    if (joystick.wasClicked()) {
-        game.pressButton();
-    }
+void outputUpdate(unsigned long passedTimeMs) {
     game.update(passedTimeMs);
     speaker.play(&melody, passedTimeMs);
 }
 
+void inputUpdate() {
+    const int betDirection = joystick.verticalMove();
+    if (betDirection != 0) {
+        game.adjustBet(betDirection);
+    }
+    if (joystick.wasClicked()) {
+        game.pressButton();
+    }
+}
+
 void render() {
-    display.firstPage();
-    do {
-        display.drawCreditAndPayout(game.coins(), game.payout());
-        display.draw(wheelBox, 4, 28);
-    } while(display.nextPage());
+    if (!isRendering) {
+        renderTimeMs = millis();
+        display.beginFrame(wheelBox, game.coins(), game.payout());
+    }
+    isRendering = true;
+    const uint8_t pageId = display.currentPageId();
+    if (display.pageNeedsDraw(pageId)) {
+        display.drawCreditAndPayout(game.coins(), game.payout(), pageId);
+        const long renderOffsetMs =
+            static_cast<long>(renderTimeMs - stateTimeMs);
+        display.draw(wheelBox, pageId, renderOffsetMs, 4, 28);
+        if (!display.nextPage()) {
+            display.firstPage();
+            isRendering = false;
+        }
+    } else if (!display.skipPage()) {
+        display.firstPage();
+        isRendering = false;
+    }
 }
 
 void loop() {
     bootloader.update();
     // Serial.println("Looping... ");
-    int passedTime = timer.passedTime();
-    if (passedTime >= 1000 / fps) {
-        timer.update();
 
-        update(passedTime);
+    const unsigned long passedSinceLastLoopMs = timer.passedTime();
+    timer.update();
+    outputUpdate(passedSinceLastLoopMs);
+    stateTimeMs = millis();
+    inputUpdate();
+    if (pageTimer.passedTime() >= DisplayPageIntervalMs) {
+        pageTimer.update();
         render();
     }
 }

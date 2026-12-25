@@ -2,15 +2,19 @@
 
 #include <stdio.h>
 
-const char* const Display::U8G_FONT_SIZES[4] = {
-  u8g2_font_5x7_tr,
-  u8g2_font_6x10_tr,
-  u8g2_font_7x13_tr,
-  u8g2_font_8x13_tr
-};
+bool Drawable::onPage(uint8_t pageId) const {
+  return (_pageMask & (1U << pageId)) != 0;
+}
 
 Display::Display()
-  : _display(U8G2_R0) {}
+  : _display(U8G2_R1),
+    _lastCredit(0),
+    _lastPayout(0),
+    _hasLastStats(false),
+    _dirtyPages(0) {
+  _display.getU8g2()->tile_buf_ptr = _pageBuffer;
+  _display.getU8g2()->tile_buf_height = 5;
+}
 
 bool Display::begin() {
   Wire.begin();
@@ -20,7 +24,7 @@ bool Display::begin() {
 
   _display.firstPage();
   do {
-    _display.setFont(U8G_FONT_SIZES[1]);
+    _display.setFont(u8g2_font_6x10_tr);
     _display.drawStr(0, 12, "SH1107 OK");
   } while (_display.nextPage());
 
@@ -34,10 +38,16 @@ void Display::clear() {
 void Display::print(
   const char* str,
   int size,
-  int x, int y
+  int x, int y,
+  const Drawable& subject,
+  uint8_t pageId
 ) {
-  int fidx = constrain(size, 0, 3);
-  const char* font = U8G_FONT_SIZES[fidx];
+  if (!subject.onPage(pageId)) {
+    return;
+  }
+
+  const char* font =
+    size == 3 ? u8g2_font_8x13_tr : u8g2_font_6x10_tr;
 
   _display.setFont(font);
   _display.drawStr(x, y, str);
@@ -46,16 +56,25 @@ void Display::print(
 void Display::print(
   const String& str,
   int size,
-  int x, int y
+  int x, int y,
+  const Drawable& subject,
+  uint8_t pageId
 ) {
-  print(str.c_str(), size, x, y);
+  print(str.c_str(), size, x, y, subject, pageId);
 }
 
-void Display::point(int x, int y) {
+void Display::point(
+  int x,
+  int y,
+  const Drawable& subject,
+  uint8_t pageId
+) {
   x = constrain(x, 0, SCREEN_WIDTH-1);
   y = constrain(y, 0, SCREEN_HEIGHT-1);
 
-  _display.drawPixel(x, y);
+  if (subject.onPage(pageId)) {
+    _display.drawPixel(x, y);
+  }
 }
 
 void Display::present() {
@@ -70,19 +89,62 @@ bool Display::nextPage() {
   return _display.nextPage();
 }
 
-void Display::draw(const Symbol& symbol, int atX, int atY) {
-  _display.drawXBMP(
-    atX, atY,
-    symbol.width, symbol.height,
-    symbol.bitmap
-  );
+uint8_t Display::currentPageId() {
+  return _display.getBufferCurrTileRow() / 5;
 }
 
-void Display::draw(const Wheel& wheel, int atX, int atY) {
+void Display::beginFrame(
+  WheelBox& wheelBox,
+  unsigned long credit,
+  int payout
+) {
+  _dirtyPages = 0;
+  if (!_hasLastStats || credit != _lastCredit) {
+    _dirtyPages |= 0x03;
+  }
+  if (!_hasLastStats || payout != _lastPayout) {
+    _dirtyPages |= 0x04;
+  }
+  _lastCredit = credit;
+  _lastPayout = payout;
+  _hasLastStats = true;
+
+  _dirtyPages |= wheelBox.takeChangedPages();
+}
+
+bool Display::pageNeedsDraw(uint8_t pageId) const {
+  return (_dirtyPages & (1U << pageId)) != 0;
+}
+
+bool Display::skipPage() {
+  const uint8_t nextTileRow =
+    _display.getBufferCurrTileRow() + _display.getBufferTileHeight();
+  if (nextTileRow >= SCREEN_HEIGHT / 8) {
+    return false;
+  }
+
+  _display.setBufferCurrTileRow(nextTileRow);
+  return true;
+}
+
+void Display::draw(
+  const Wheel& wheel,
+  bool smoothAnimation,
+  uint8_t pageId,
+  long timePassedMs,
+  int atX,
+  int atY
+) {
+  if (!wheel.onPage(pageId)) {
+    return;
+  }
+
   const int viewportX = atX + 2;
   const int viewportY = atY + 2;
-  const int firstIndex = static_cast<int>(wheel.wheelPosition());
-  const float offset = wheel.wheelPosition() - firstIndex;
+  const float wheelPosition =
+    wheel.wheelPosition(timePassedMs, smoothAnimation);
+  const int firstIndex = static_cast<int>(wheelPosition);
+  const float offset = wheelPosition - firstIndex;
   const Symbol& centerSymbol = wheel.symbolAt(firstIndex);
   const int viewportHeight = centerSymbol.height * 3;
   const int viewportWidth = centerSymbol.width;
@@ -102,15 +164,30 @@ void Display::draw(const Wheel& wheel, int atX, int atY) {
       viewportY + (viewportHeight - symbol.height) / 2
       + static_cast<int>((row - offset) * symbol.height);
     const int symbolX = viewportX + (viewportWidth - symbol.width) / 2;
-    draw(symbol, symbolX, symbolY);
+    const bool overlapsViewport =
+      symbolY < viewportY + viewportHeight &&
+      symbolY + symbol.height > viewportY;
+    if (overlapsViewport) {
+      _display.drawXBMP(
+        symbolX, symbolY,
+        symbol.width, symbol.height,
+        symbol.bitmap
+      );
+    }
   }
 
   _display.setMaxClipWindow();
 }
 
-void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
+void Display::draw(
+  const WheelBox& wheelBox,
+  uint8_t pageId,
+  long timePassedMs,
+  int atX,
+  int atY
+) {
   const Symbol& symbol = wheelBox.wheelAt(0).symbolAt(0);
-  const int wheelGap = 8;
+  const int wheelGap = 4;
   const int frameBorder = 2;
   const int wheelStepX =
     symbol.width + frameBorder * 2 + wheelGap;
@@ -122,7 +199,6 @@ void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
     atY + frameBorder + symbol.height / 2;
   const int middleCenterY = firstCenterY + symbol.height;
   const int lastCenterY = middleCenterY + symbol.height;
-
   _display.setDrawColor(1);
   if (wheelBox.bet() >= 2) {
     _display.drawLine(
@@ -155,41 +231,68 @@ void Display::draw(const WheelBox& wheelBox, int atX, int atY) {
   _display.setDrawColor(1);
 
   for (int i = 0; i < WheelBox::WheelCount; ++i) {
-    draw(wheelBox.wheelAt(i), atX + i * wheelStepX, atY);
+    draw(
+      wheelBox.wheelAt(i),
+      wheelBox.isActiveWheel(i),
+      pageId,
+      timePassedMs,
+      atX + i * wheelStepX,
+      atY
+    );
   }
 }
 
-void Display::drawCreditAndPayout(unsigned long credit, int payout) {
+void Display::drawCreditAndPayout(
+  unsigned long credit,
+  int payout,
+  uint8_t pageId
+) {
   char creditText[5];
   char payoutText[5];
-
   snprintf(creditText, sizeof(creditText), "%04lu", credit);
   snprintf(payoutText, sizeof(payoutText), "%04d", payout);
 
   const int leftCenterX = SCREEN_WIDTH / 4;
   const int rightCenterX = leftCenterX * 3;
 
-  _display.setFont(U8G_FONT_SIZES[1]);
+  const Drawable creditLabelPages(0x03);
+  const Drawable payoutLabelPages(0x06);
+  const Drawable creditValuePages(0x03);
+  const Drawable payoutValuePages(0x04);
+
+  _display.setFont(u8g2_font_6x10_tr);
+  const int creditLabelWidth = _display.getStrWidth("CREDIT");
+  const int payoutLabelWidth = _display.getStrWidth("PAYOUT");
   print(
     "CREDIT", 1,
-    leftCenterX - _display.getStrWidth("CREDIT") / 2,
-    10
+    leftCenterX - creditLabelWidth / 2,
+    10,
+    creditLabelPages,
+    pageId
   );
   print(
     "PAYOUT", 1,
-    rightCenterX - _display.getStrWidth("PAYOUT") / 2,
-    10
+    rightCenterX - payoutLabelWidth / 2,
+    10,
+    payoutLabelPages,
+    pageId
   );
 
-  _display.setFont(U8G_FONT_SIZES[3]);
+  _display.setFont(u8g2_font_8x13_tr);
+  const int creditValueWidth = _display.getStrWidth(creditText);
+  const int payoutValueWidth = _display.getStrWidth(payoutText);
   print(
     creditText, 3,
-    leftCenterX - _display.getStrWidth(creditText) / 2,
-    26
+    leftCenterX - creditValueWidth / 2,
+    26,
+    creditValuePages,
+    pageId
   );
   print(
     payoutText, 3,
-    rightCenterX - _display.getStrWidth(payoutText) / 2,
-    26
+    rightCenterX - payoutValueWidth / 2,
+    26,
+    payoutValuePages,
+    pageId
   );
 }
